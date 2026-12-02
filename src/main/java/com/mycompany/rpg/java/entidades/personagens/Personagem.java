@@ -2,38 +2,51 @@
 package com.mycompany.rpg.java.entidades.personagens;
 
 import com.mycompany.rpg.java.entidades.inimigos.Inimigo;
-import com.mycompany.rpg.java.itens.Arma;
-import com.mycompany.rpg.java.itens.Armadura;
-import com.mycompany.rpg.java.itens.Inventario;
-import com.mycompany.rpg.java.itens.Item;
-import com.mycompany.rpg.java.itens.Pc;
-import com.mycompany.rpg.java.itens.Pd;
+import com.mycompany.rpg.java.itens.*;
 
 public class Personagem {
 
     // Atributos do personagem
-    private String nome;
+    private final String nome;
     private int vida;
     private int vidaMaxima;
     private int dano;
     private int moedas;
 
+    // Sistema de mana
+    private int mana;
+    private int manaMaxima;
+
     // Inventário e equipamentos
-    private Inventario inventario;
+    private final Inventario inventario;
     private Arma arma;
     private Armadura armadura;
 
-    // Construtor
+    // Construtor original
     public Personagem(String nome, int vida, int dano) {
+
+        this(nome, vida, dano, 100);
+    }
+
+    // Construtor com quantidade de mana personalizada
+    public Personagem(
+            String nome, int vida, int dano, int mana) {
 
         this.nome = nome;
         this.vida = vida;
         this.vidaMaxima = vida;
         this.dano = dano;
+
+        this.mana = mana;
+        this.manaMaxima = mana;
+
         this.inventario = new Inventario(10);
     }
 
-    // Getters
+    // ==================================================
+    // GETTERS
+    // ==================================================
+
     public String getNome() {
         return nome;
     }
@@ -54,6 +67,14 @@ public class Personagem {
         return moedas;
     }
 
+    public int getMana() {
+        return mana;
+    }
+
+    public int getManaMaxima() {
+        return manaMaxima;
+    }
+
     public Inventario getInventario() {
         return inventario;
     }
@@ -66,10 +87,18 @@ public class Personagem {
         return armadura;
     }
 
-    // Adiciona moedas ao personagem
+    public boolean estaVivo() {
+        return vida > 0;
+    }
+
+    // ==================================================
+    // SISTEMA DE MOEDAS
+    // ==================================================
+
     public void adicionarMoedas(int quantidade) {
 
         if (quantidade < 0) {
+
             throw new IllegalArgumentException(
                     "Quantidade negativa.");
         }
@@ -77,7 +106,6 @@ public class Personagem {
         moedas = Math.addExact(moedas, quantidade);
     }
 
-    // Retira moedas caso o personagem tenha saldo suficiente
     public boolean gastarMoedas(int quantidade) {
 
         if (quantidade < 0 || quantidade > moedas) {
@@ -89,7 +117,10 @@ public class Personagem {
         return true;
     }
 
-    // Dano base + dano da arma equipada
+    // ==================================================
+    // ATRIBUTOS DE COMBATE
+    // ==================================================
+
     public int getDanoTotal() {
 
         if (arma != null) {
@@ -99,7 +130,6 @@ public class Personagem {
         return dano;
     }
 
-    // Defesa da armadura equipada
     public int getDefesa() {
 
         if (armadura != null) {
@@ -109,74 +139,248 @@ public class Personagem {
         return 0;
     }
 
-    // Ataca um inimigo
+    // ==================================================
+    // ATAQUE BÁSICO
+    // ==================================================
+
     public void Bater(Inimigo alvo) {
 
-        if (vida > 0 && alvo.getVida() > 0) {
-
-            System.out.println(
-                    nome + " atacou " + alvo.getNome() + "!");
-
-            alvo.TomarPorrada(getDanoTotal());
+        if (!podeAtacar(alvo)) {
+            return;
         }
+
+        System.out.println(
+                nome + " atacou " + alvo.getNome() + "!");
+
+        alvo.TomarPorrada(getDanoTotal());
     }
 
-    // Recebe dano
+    protected boolean podeAtacar(Inimigo alvo) {
+
+        return estaVivo()
+                && alvo != null
+                && alvo.estaVivo();
+    }
+
+    // ==================================================
+    // RECEBIMENTO DE DANO
+    // ==================================================
+
     public void TomarPorrada(int dano) {
 
-        // A armadura reduz o dano,
-        // mas todo golpe causa pelo menos 1
+        if (!estaVivo() || dano <= 0) {
+            return;
+        }
+
+        // A armadura reduz o dano recebido
         int danoReal = Math.max(1, dano - getDefesa());
 
-        vida = vida - danoReal;
+        // Aplica uma possível habilidade passiva defensiva
+        danoReal = Math.max(
+                0, modificarDanoRecebido(danoReal));
 
-        if (vida <= 0) {
+        vida = Math.max(0, vida - danoReal);
 
-            vida = 0;
+        System.out.println(
+                nome + " recebeu "
+                + danoReal + " de dano.");
+
+        if (vida == 0) {
 
             System.out.println(nome + " morreu!");
 
         } else {
 
             System.out.println(
-                    nome + " possui " + vida + " de vida.");
+                    nome + " possui "
+                    + vida + "/" + vidaMaxima + " HP.");
         }
     }
 
-    // Recupera vida
+    // Pode ser sobrescrito por subclasses defensivas
+    protected int modificarDanoRecebido(int dano) {
+
+        return dano;
+    }
+
+    // ==================================================
+    // RECUPERAÇÃO DE VIDA
+    // ==================================================
+
     public void curar(int quantidade) {
 
-        if (vida <= 0) {
-
-            System.out.println(
-                    nome + " está morto e não pode ser curado.");
-
+        if (!estaVivo() || quantidade <= 0) {
             return;
         }
 
-        vida = Math.min(vidaMaxima, vida + quantidade);
+        int recuperado = Math.min(
+                quantidade, vidaMaxima - vida);
+
+        vida += recuperado;
 
         System.out.println(
-                nome + " recuperou vida e agora tem "
-                + vida + "/" + vidaMaxima + ".");
+                nome + " recuperou "
+                + recuperado + " HP.");
+
+        System.out.println(
+                "Vida: " + vida + "/" + vidaMaxima);
     }
 
-    // Usa um item que não precisa de alvo
-    public boolean usar(Item item) {
+    // ==================================================
+    // SISTEMA DE MANA
+    // ==================================================
 
-        if (!inventario.contem(item)) {
+    public boolean gastarMana(int quantidade) {
+
+        if (!estaVivo()
+                || quantidade < 0
+                || quantidade > mana) {
+
+            return false;
+        }
+
+        mana -= quantidade;
+
+        return true;
+    }
+
+    public void recuperarMana(int quantidade) {
+
+        if (!estaVivo() || quantidade <= 0) {
+            return;
+        }
+
+        int recuperado = Math.min(
+                quantidade, manaMaxima - mana);
+
+        mana += recuperado;
+
+        System.out.println(
+                nome + " recuperou "
+                + recuperado + " de mana.");
+
+        System.out.println(
+                "Mana: " + mana + "/" + manaMaxima);
+    }
+
+    // ==================================================
+    // HABILIDADES
+    // ==================================================
+
+    public String getNomeHabilidadeAtiva() {
+
+        return "Nenhuma";
+    }
+
+    public String getDescricaoHabilidadeAtiva() {
+
+        return "Este personagem não possui habilidade ativa.";
+    }
+
+    public String getDescricaoHabilidadePassiva() {
+
+        return "Este personagem não possui habilidade passiva.";
+    }
+
+    public int getCustoHabilidade() {
+
+        return 0;
+    }
+
+    // Indica se a classe possui uma habilidade disponível
+    public boolean possuiHabilidadeAtiva() {
+
+        return getCustoHabilidade() > 0;
+    }
+
+    // Controla a utilização de habilidades especiais
+    public final boolean usarHabilidade(Inimigo alvo) {
+
+        if (!podeAtacar(alvo)) {
+            return false;
+        }
+
+        if (!possuiHabilidadeAtiva()) {
 
             System.out.println(
-                    nome + " não tem "
-                    + item.getNome() + " no inventário.");
+                    "Nenhuma habilidade ativa disponível.");
+
+            return false;
+        }
+
+        if (!gastarMana(getCustoHabilidade())) {
+
+            System.out.println(
+                    "Mana insuficiente!");
+
+            return false;
+        }
+
+        System.out.println(
+                nome + " utilizou "
+                + getNomeHabilidadeAtiva() + "!");
+
+        executarHabilidadeAtiva(alvo);
+
+        System.out.println(
+                "Mana restante: "
+                + mana + "/" + manaMaxima);
+
+        return true;
+    }
+
+    // Cada subclasse implementará seu próprio efeito
+    protected void executarHabilidadeAtiva(Inimigo alvo) {
+
+        // Personagem genérico não possui habilidade ativa.
+    }
+
+    // ==================================================
+    // UTILIZAÇÃO DE ITENS SEM ALVO
+    // ==================================================
+
+    public boolean usar(Item item) {
+
+        if (!estaVivo()
+                || item == null
+                || !inventario.contem(item)) {
+
+            System.out.println(
+                    "Não foi possível utilizar o item.");
 
             return false;
         }
 
         // Poção de cura
-        if (item instanceof Pc) {
+        if (item instanceof Pc pocao) {
 
-            curar(((Pc) item).getCura());
+            if (vida == vidaMaxima) {
+
+                System.out.println(
+                        "Sua vida já está cheia.");
+
+                return false;
+            }
+
+            curar(pocao.getCura());
+
+            inventario.remover(item);
+
+            return true;
+        }
+
+        // Poção de mana
+        if (item instanceof Pm pocao) {
+
+            if (mana == manaMaxima) {
+
+                System.out.println(
+                        "Sua mana já está cheia.");
+
+                return false;
+            }
+
+            recuperarMana(pocao.getMana());
 
             inventario.remover(item);
 
@@ -184,65 +388,61 @@ public class Personagem {
         }
 
         // Equipar arma
-        if (item instanceof Arma) {
+        if (item instanceof Arma novaArma) {
 
             inventario.remover(item);
 
             if (arma != null) {
 
-                // A arma antiga retorna ao inventário
                 inventario.adicionar(arma);
             }
 
-            arma = (Arma) item;
+            arma = novaArma;
 
             System.out.println(
-                    nome + " equipou " + arma.getNome() + ".");
+                    nome + " equipou "
+                    + arma.getNome() + ".");
 
             return true;
         }
 
         // Equipar armadura
-        if (item instanceof Armadura) {
+        if (item instanceof Armadura novaArmadura) {
 
             inventario.remover(item);
 
             if (armadura != null) {
 
-                // A armadura antiga retorna ao inventário
                 inventario.adicionar(armadura);
             }
 
-            armadura = (Armadura) item;
+            armadura = novaArmadura;
 
             System.out.println(
-                    nome + " vestiu " + armadura.getNome() + ".");
+                    nome + " vestiu "
+                    + armadura.getNome() + ".");
 
             return true;
         }
 
         System.out.println(
-                item.getNome() + " ainda não pode ser usado.");
+                item.getNome()
+                + " não pode ser utilizado desta maneira.");
 
         return false;
     }
 
-    // Usa um item que precisa de um alvo
+    // ==================================================
+    // UTILIZAÇÃO DE ITENS COM ALVO
+    // ==================================================
+
     public boolean usar(Item item, Inimigo alvo) {
 
-        // Poção de dano
-        if (item instanceof Pd) {
+        if (item instanceof Pd pocao) {
 
-            if (!inventario.contem(item)) {
+            if (!inventario.contem(item)
+                    || !podeAtacar(alvo)) {
 
-                System.out.println(
-                        nome + " não tem "
-                        + item.getNome() + " no inventário.");
-
-                return false;
-            }
-
-            if (vida <= 0 || alvo.getVida() <= 0) {
                 return false;
             }
 
@@ -250,7 +450,7 @@ public class Personagem {
                     nome + " jogou " + item.getNome()
                     + " em " + alvo.getNome() + "!");
 
-            alvo.TomarPorrada(((Pd) item).getDano());
+            alvo.TomarPorrada(pocao.getDano());
 
             inventario.remover(item);
 

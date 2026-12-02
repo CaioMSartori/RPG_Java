@@ -3,6 +3,7 @@ package com.mycompany.rpg.java.entidades.inimigos;
 
 import com.mycompany.rpg.java.entidades.personagens.Personagem;
 
+import java.util.List;
 import java.util.Random;
 
 public class Boss extends Inimigo {
@@ -11,7 +12,6 @@ public class Boss extends Inimigo {
     private final String tipoBoss;
     private final String descricaoEspecial;
 
-    // Construtor
     public Boss(
             String nome,
             int vida,
@@ -27,109 +27,165 @@ public class Boss extends Inimigo {
         this.descricaoEspecial = descricaoEspecial;
     }
 
-    // Getters
+    // ==================================================
+    // GETTERS
+    // ==================================================
+
     public String getTipoBoss() {
+
         return tipoBoss;
     }
 
+    @Override
     public int getDefesa() {
+
         return defesa;
     }
 
-    // Aplica a defesa do Boss ao dano recebido
+    // ==================================================
+    // HABILIDADE PASSIVA: DEFESA
+    // ==================================================
+
     @Override
-    public void TomarPorrada(int dano) {
+    public String getDescricaoHabilidadePassiva() {
 
-        int danoReal = Math.max(1, dano - defesa);
-
-        super.TomarPorrada(danoReal);
+        return "Resistência elemental: possui "
+                + defesa + " pontos de defesa.";
     }
 
-    // Ataque especial do Boss
+    // ==================================================
+    // ATAQUE BÁSICO
+    // ==================================================
+
     @Override
     public void Bater(Personagem alvo) {
 
-        if (getVida() > 0 && alvo.getVida() > 0) {
-
-            System.out.println(
-                    getNome() + " " + descricaoEspecial);
-
-            alvo.TomarPorrada(getDano());
+        if (!podeAtacar(alvo)) {
+            return;
         }
+
+        System.out.println(
+                getNome() + " atacou "
+                + alvo.getNome() + "!");
+
+        alvo.TomarPorrada(getDano());
     }
 
-    // Sorteia um dos sete chefes
+    // ==================================================
+    // HABILIDADE ATIVA: ATAQUE ELEMENTAL
+    // ==================================================
+
+    @Override
+    public String getDescricaoHabilidadeAtiva() {
+
+        return "Ataque elemental de " + tipoBoss
+                + ": 35% de chance de causar "
+                + "200% do dano normal.";
+    }
+
+    @Override
+    protected boolean usarHabilidadeAtiva(
+            Personagem jogador, List<Inimigo> aliados) {
+
+        if (sortearChance(35)) {
+
+            ataqueEspecial(jogador);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public void ataqueEspecial(Personagem alvo) {
+
+        if (!podeAtacar(alvo)) {
+            return;
+        }
+
+        System.out.println(
+                getNome() + " utilizou um ataque especial!");
+
+        System.out.println(
+                getNome() + " " + descricaoEspecial);
+
+        alvo.TomarPorrada(getDano() * 2);
+    }
+
+    // ==================================================
+    // CRIAÇÃO DOS BOSSES
+    // ==================================================
+
     public static Boss sortearBoss() {
 
         return criarBoss(new Random().nextInt(7));
     }
 
-    // Cria um chefe específico
     public static Boss criarBoss(int indice) {
 
         return switch (indice) {
 
             case 0 -> new Boss(
                     "Dragão de Fogo",
-                    150,
+                    500,
+                    80,
                     25,
-                    5,
                     "Fogo",
-                    "lança uma explosão de chamas!"
+                    "lançou uma explosão de chamas!"
             );
 
             case 1 -> new Boss(
                     "Golem de Gelo",
-                    200,
-                    15,
-                    15,
+                    600,
+                    55,
+                    40,
                     "Gelo",
-                    "congela o terreno!"
+                    "liberou uma rajada congelante!"
             );
 
             case 2 -> new Boss(
                     "Titã Elétrico",
-                    120,
-                    30,
-                    2,
+                    450,
+                    90,
+                    15,
                     "Elétrico",
-                    "descarrega um raio poderoso!"
+                    "descarregou um raio poderoso!"
             );
 
             case 3 -> new Boss(
                     "Cobra Venenosa",
-                    100,
+                    400,
+                    65,
                     20,
-                    8,
                     "Veneno",
-                    "libera uma nuvem de gás tóxico!"
+                    "liberou uma nuvem de gás tóxico!"
             );
 
             case 4 -> new Boss(
                     "Golem de Terra",
-                    250,
-                    10,
-                    20,
+                    700,
+                    45,
+                    50,
                     "Terra",
-                    "causa um terremoto!"
+                    "causou um terremoto!"
             );
 
             case 5 -> new Boss(
                     "Fênix do Vento",
-                    110,
-                    28,
-                    3,
+                    420,
+                    85,
+                    15,
                     "Ar",
-                    "cria uma tempestade de lâminas!"
+                    "criou uma tempestade de lâminas!"
             );
 
             case 6 -> new Boss(
                     "Sombra Eterna",
-                    180,
-                    22,
-                    10,
+                    650,
+                    75,
+                    35,
                     "Escuro",
-                    "drena a alma do jogador!"
+                    "lançou uma explosão de energia sombria!"
             );
 
             default -> throw new IllegalArgumentException(

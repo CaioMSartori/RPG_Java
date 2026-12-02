@@ -19,7 +19,10 @@ public class Batalha {
         recompensaController = new Recompensa();
     }
 
-    // Batalha livre contra um único inimigo
+    // ==================================================
+    // BATALHA CONTRA UM INIMIGO
+    // ==================================================
+
     public boolean iniciarBatalha(
             Personagem jogador, Inimigo inimigo) {
 
@@ -27,14 +30,21 @@ public class Batalha {
                 jogador, List.of(inimigo), true);
     }
 
-    // Batalha livre contra múltiplos inimigos
+    // ==================================================
+    // BATALHA CONTRA MÚLTIPLOS INIMIGOS
+    // ==================================================
+
     public boolean iniciarBatalha(
             Personagem jogador, List<Inimigo> inimigos) {
 
-        return iniciarBatalha(jogador, inimigos, true);
+        return iniciarBatalha(
+                jogador, inimigos, true);
     }
 
-    // Batalha com controle da entrega de recompensa
+    // ==================================================
+    // BATALHA COM CONTROLE DE RECOMPENSA
+    // ==================================================
+
     public boolean iniciarBatalha(
             Personagem jogador,
             List<Inimigo> inimigos,
@@ -43,36 +53,28 @@ public class Batalha {
         List<Inimigo> participantes =
                 List.copyOf(inimigos);
 
-        // Validação dos participantes
-        if (jogador.getVida() <= 0
-                || participantes.isEmpty()
-                || participantes.stream()
-                        .anyMatch(i -> i.getVida() <= 0)
-                || participantes.stream()
-                        .distinct().count()
-                        != participantes.size()) {
-
-            throw new IllegalArgumentException(
-                    "Participantes inválidos para a batalha.");
-        }
+        validarParticipantes(jogador, participantes);
 
         int numeroTurno = 1;
 
-        while (jogador.getVida() > 0
+        while (jogador.estaVivo()
                 && existemVivos(participantes)) {
 
             System.out.println(
                     "\n==================================");
 
             System.out.println(
-                    "TURNO " + numeroTurno++);
+                    "           TURNO " + numeroTurno++);
 
             System.out.println(
                     "==================================");
 
             exibirStatus(jogador, participantes);
 
-            // Turno do jogador
+            // ==========================================
+            // TURNO DO JOGADOR
+            // ==========================================
+
             boolean executouAcao =
                     turnoController.executarTurnoJogador(
                             jogador, participantes);
@@ -85,32 +87,53 @@ public class Batalha {
                 return false;
             }
 
-            // Verifica se todos os inimigos foram derrotados
+            // Se todos foram derrotados, termina a batalha
             if (!existemVivos(participantes)) {
+
                 break;
             }
 
-            // Turno dos inimigos
-            System.out.println("\n--- Vez dos inimigos ---");
+            // ==========================================
+            // TURNO DOS INIMIGOS
+            // ==========================================
+
+            System.out.println(
+                    "\n--- Vez dos inimigos ---");
 
             for (Inimigo inimigo : participantes) {
 
-                if (jogador.getVida() <= 0) {
+                if (!jogador.estaVivo()) {
+
                     break;
                 }
 
-                if (inimigo.getVida() > 0) {
+                if (inimigo.estaVivo()) {
 
                     turnoController.executarTurnoInimigo(
-                            inimigo, jogador);
+                            inimigo,
+                            jogador,
+                            participantes);
                 }
             }
         }
 
-        // Vitória
-        if (jogador.getVida() > 0) {
+        // ==============================================
+        // VITÓRIA
+        // ==============================================
+
+        if (jogador.estaVivo()) {
 
             System.out.println("\nVitória!");
+
+            System.out.println(
+                    "Vida restante: "
+                    + jogador.getVida()
+                    + "/" + jogador.getVidaMaxima());
+
+            System.out.println(
+                    "Mana restante: "
+                    + jogador.getMana()
+                    + "/" + jogador.getManaMaxima());
 
             if (concederRecompensa) {
 
@@ -120,35 +143,99 @@ public class Batalha {
             return true;
         }
 
-        // Derrota
+        // ==============================================
+        // DERROTA
+        // ==============================================
+
         System.out.println("\nDerrota! Game Over.");
 
         return false;
     }
 
-    // Exibe o estado dos participantes
-    private void exibirStatus(
+    // ==================================================
+    // VALIDAÇÃO DOS PARTICIPANTES
+    // ==================================================
+
+    private void validarParticipantes(
             Personagem jogador, List<Inimigo> inimigos) {
 
+        if (jogador == null
+                || !jogador.estaVivo()
+                || inimigos.isEmpty()
+                || inimigos.stream()
+                        .anyMatch(i -> !i.estaVivo())
+                || inimigos.stream()
+                        .distinct().count()
+                        != inimigos.size()) {
+
+            throw new IllegalArgumentException(
+                    "Participantes inválidos para a batalha.");
+        }
+    }
+
+    // ==================================================
+    // EXIBIÇÃO DE STATUS
+    // ==================================================
+
+    private void exibirStatus(
+            Personagem jogador,
+            List<Inimigo> inimigos) {
+
         System.out.println(
-                jogador.getNome() + ": "
-                + jogador.getVida() + "/"
-                + jogador.getVidaMaxima() + " HP");
+                "\nJogador: " + jogador.getNome());
+
+        System.out.println(
+                "Classe: "
+                + jogador.getClass().getSimpleName());
+
+        System.out.println(
+                "Vida: " + jogador.getVida()
+                + "/" + jogador.getVidaMaxima());
+
+        System.out.println(
+                "Mana: " + jogador.getMana()
+                + "/" + jogador.getManaMaxima());
+
+        System.out.println(
+                "Dano total: " + jogador.getDanoTotal());
+
+        System.out.println(
+                "Defesa: " + jogador.getDefesa());
 
         System.out.println("\nInimigos:");
 
         for (Inimigo inimigo : inimigos) {
 
+            String status;
+
+            if (!inimigo.estaVivo()) {
+
+                status = " [DERROTADO]";
+
+            } else if (inimigo.getProtegido()) {
+
+                status = " [PROTEGIDO]";
+
+            } else {
+
+                status = "";
+            }
+
             System.out.println(
-                    inimigo.getNome() + ": "
-                    + inimigo.getVida() + " HP");
+                    "- " + inimigo.getNome()
+                    + ": " + inimigo.getVida()
+                    + "/" + inimigo.getVidaMaxima()
+                    + " HP" + status);
         }
     }
 
-    // Verifica se ainda existem inimigos vivos
+    // ==================================================
+    // VERIFICAÇÃO DOS INIMIGOS VIVOS
+    // ==================================================
+
     private boolean existemVivos(List<Inimigo> inimigos) {
 
         return inimigos.stream()
-                .anyMatch(i -> i.getVida() > 0);
+                .anyMatch(Inimigo::estaVivo);
     }
 }

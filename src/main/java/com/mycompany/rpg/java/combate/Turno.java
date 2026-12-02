@@ -3,9 +3,11 @@ package com.mycompany.rpg.java.combate;
 
 import com.mycompany.rpg.java.entidades.personagens.Personagem;
 import com.mycompany.rpg.java.entidades.inimigos.Inimigo;
+
 import com.mycompany.rpg.java.itens.Item;
 import com.mycompany.rpg.java.itens.Pc;
 import com.mycompany.rpg.java.itens.Pd;
+import com.mycompany.rpg.java.itens.Pm;
 
 import java.util.List;
 import java.util.Scanner;
@@ -15,20 +17,26 @@ public class Turno {
     private final Scanner scanner;
 
     public Turno(Scanner scanner) {
+
         this.scanner = scanner;
     }
 
-    // Executa o turno do jogador
+    // ==================================================
+    // TURNO DO JOGADOR
+    // ==================================================
+
     public boolean executarTurnoJogador(
             Personagem jogador, List<Inimigo> inimigos) {
 
+        if (!jogador.estaVivo()) {
+            return false;
+        }
+
         while (true) {
 
-            System.out.println("\n1. Atacar");
-            System.out.println("2. Usar poção de cura");
-            System.out.println("3. Usar poção de dano");
+            exibirMenuAcoes(jogador);
 
-            int opcao = lerOpcao(3);
+            int opcao = lerOpcao(1, 5);
 
             if (opcao == -1) {
                 return false;
@@ -36,6 +44,7 @@ public class Turno {
 
             switch (opcao) {
 
+                // ATAQUE BÁSICO
                 case 1 -> {
 
                     Inimigo alvo = escolherAlvo(inimigos);
@@ -49,29 +58,49 @@ public class Turno {
                     return true;
                 }
 
+                // HABILIDADE ESPECIAL
                 case 2 -> {
 
-                    Item pocao = buscarPocao(
-                            jogador, Pc.class);
-
-                    if (pocao == null) {
+                    if (!jogador.possuiHabilidadeAtiva()) {
 
                         System.out.println(
-                                "Você não possui poções de cura.");
+                                "Nenhuma habilidade disponível.");
 
-                    } else if (jogador.getVida()
-                            == jogador.getVidaMaxima()) {
+                        continue;
+                    }
+
+                    if (jogador.getMana()
+                            < jogador.getCustoHabilidade()) {
 
                         System.out.println(
-                                "Sua vida já está cheia.");
+                                "Mana insuficiente!");
 
-                    } else if (jogador.usar(pocao)) {
+                        continue;
+                    }
+
+                    Inimigo alvo = escolherAlvo(inimigos);
+
+                    if (alvo == null) {
+                        return false;
+                    }
+
+                    if (jogador.usarHabilidade(alvo)) {
 
                         return true;
                     }
                 }
 
+                // POÇÃO DE CURA
                 case 3 -> {
+
+                    if (usarPocao(jogador, Pc.class)) {
+
+                        return true;
+                    }
+                }
+
+                // POÇÃO DE DANO
+                case 4 -> {
 
                     Item pocao = buscarPocao(
                             jogador, Pd.class);
@@ -81,38 +110,132 @@ public class Turno {
                         System.out.println(
                                 "Você não possui poções de dano.");
 
-                    } else {
+                        continue;
+                    }
 
-                        Inimigo alvo = escolherAlvo(inimigos);
+                    Inimigo alvo = escolherAlvo(inimigos);
 
-                        if (alvo == null) {
-                            return false;
-                        }
+                    if (alvo == null) {
+                        return false;
+                    }
 
-                        if (jogador.usar(pocao, alvo)) {
-                            return true;
-                        }
+                    if (jogador.usar(pocao, alvo)) {
+
+                        return true;
+                    }
+                }
+
+                // POÇÃO DE MANA
+                case 5 -> {
+
+                    if (usarPocao(jogador, Pm.class)) {
+
+                        return true;
                     }
                 }
             }
         }
     }
 
-    // Executa o turno do inimigo
+    // ==================================================
+    // MENU DE AÇÕES
+    // ==================================================
+
+    private void exibirMenuAcoes(Personagem jogador) {
+
+        System.out.println("\n--- Suas ações ---");
+
+        System.out.println(
+                "Mana: " + jogador.getMana()
+                + "/" + jogador.getManaMaxima());
+
+        System.out.println("1. Ataque básico");
+
+        if (jogador.possuiHabilidadeAtiva()) {
+
+            System.out.println(
+                    "2. "
+                    + jogador.getNomeHabilidadeAtiva()
+                    + " ("
+                    + jogador.getCustoHabilidade()
+                    + " MP)");
+
+            System.out.println(
+                    "   "
+                    + jogador.getDescricaoHabilidadeAtiva());
+
+        } else {
+
+            System.out.println(
+                    "2. Habilidade especial indisponível");
+        }
+
+        System.out.println(
+                "3. Usar poção de cura ("
+                + contarItens(jogador, Pc.class)
+                + " disponíveis)");
+
+        System.out.println(
+                "4. Usar poção de dano ("
+                + contarItens(jogador, Pd.class)
+                + " disponíveis)");
+
+        System.out.println(
+                "5. Usar poção de mana ("
+                + contarItens(jogador, Pm.class)
+                + " disponíveis)");
+    }
+
+    // ==================================================
+    // TURNO DO INIMIGO
+    // ==================================================
+
+    public void executarTurnoInimigo(
+            Inimigo inimigo,
+            Personagem jogador,
+            List<Inimigo> aliados) {
+
+        inimigo.executarAcao(jogador, aliados);
+    }
+
+    // Compatibilidade com chamadas anteriores
     public void executarTurnoInimigo(
             Inimigo inimigo, Personagem jogador) {
 
-        inimigo.Bater(jogador);
+        executarTurnoInimigo(
+                inimigo, jogador, List.of(inimigo));
     }
 
-    // Busca uma poção no inventário
+    // ==================================================
+    // UTILIZAÇÃO DE POÇÕES
+    // ==================================================
+
+    private boolean usarPocao(
+            Personagem jogador,
+            Class<? extends Item> tipo) {
+
+        Item pocao = buscarPocao(jogador, tipo);
+
+        if (pocao == null) {
+
+            System.out.println(
+                    "Você não possui essa poção.");
+
+            return false;
+        }
+
+        return jogador.usar(pocao);
+    }
+
     private Item buscarPocao(
-            Personagem jogador, Class<? extends Item> tipo) {
+            Personagem jogador,
+            Class<? extends Item> tipo) {
 
         for (Item item :
                 jogador.getInventario().getItens()) {
 
             if (tipo.isInstance(item)) {
+
                 return item;
             }
         }
@@ -120,11 +243,32 @@ public class Turno {
         return null;
     }
 
-    // Seleciona um inimigo vivo
+    private int contarItens(
+            Personagem jogador,
+            Class<? extends Item> tipo) {
+
+        int quantidade = 0;
+
+        for (Item item :
+                jogador.getInventario().getItens()) {
+
+            if (tipo.isInstance(item)) {
+
+                quantidade++;
+            }
+        }
+
+        return quantidade;
+    }
+
+    // ==================================================
+    // SELEÇÃO DE ALVO
+    // ==================================================
+
     private Inimigo escolherAlvo(List<Inimigo> inimigos) {
 
         List<Inimigo> vivos = inimigos.stream()
-                .filter(i -> i.getVida() > 0)
+                .filter(Inimigo::estaVivo)
                 .toList();
 
         if (vivos.isEmpty()) {
@@ -139,27 +283,39 @@ public class Turno {
 
         for (int i = 0; i < vivos.size(); i++) {
 
+            Inimigo inimigo = vivos.get(i);
+
+            String protecao = inimigo.getProtegido()
+                    ? " [PROTEGIDO]"
+                    : "";
+
             System.out.println(
                     (i + 1) + ". "
-                    + vivos.get(i).getNome()
-                    + " (" + vivos.get(i).getVida() + " HP)");
+                    + inimigo.getNome()
+                    + " (" + inimigo.getVida()
+                    + "/" + inimigo.getVidaMaxima()
+                    + " HP)" + protecao);
         }
 
-        int opcao = lerOpcao(vivos.size());
+        int opcao = lerOpcao(1, vivos.size());
 
         return opcao == -1
                 ? null
                 : vivos.get(opcao - 1);
     }
 
-    // Validação da entrada
-    private int lerOpcao(int maximo) {
+    // ==================================================
+    // VALIDAÇÃO DA ENTRADA
+    // ==================================================
+
+    private int lerOpcao(int minimo, int maximo) {
 
         while (true) {
 
             System.out.print("Escolha: ");
 
             if (!scanner.hasNextLine()) {
+
                 return -1;
             }
 
@@ -169,7 +325,7 @@ public class Turno {
 
                 int opcao = Integer.parseInt(entrada);
 
-                if (opcao >= 1 && opcao <= maximo) {
+                if (opcao >= minimo && opcao <= maximo) {
 
                     return opcao;
                 }
