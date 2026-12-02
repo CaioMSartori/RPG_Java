@@ -3,11 +3,14 @@ package com.mycompany.rpg.java.entidades.inimigos;
 
 import com.mycompany.rpg.java.entidades.personagens.Personagem;
 
+    private boolean EstaProtegido;
+
 public class Inimigo {
 
-    private String nome;
-    private int vida;
-    private int dano;
+    String nome;
+    int vida;
+    int dano;
+    boolean EstaProtegido = false;
 
     // Construtor
     public Inimigo(String nome, int vida, int dano) {
@@ -45,6 +48,8 @@ public class Inimigo {
     // Recebe dano
     public void TomarPorrada(int dano) {
 
+        if(EstaProtegido == false){ 
+        
         vida = vida - dano;
 
         if (vida <= 0) {
@@ -58,5 +63,35 @@ public class Inimigo {
             System.out.println(
                     nome + " possui " + vida + " de vida.");
         }
+    }else{
+            System.out.println("Personagem esta protegido");
+            
+        }
     }
+        
+
+        void setProtegidoverdadeiro() {
+            throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+        }
+    }
+
+public void setProtegidoverdadeiro() {
+    
+    this.EstaProtegido = true;
+    
+    
+  
 }
+
+
+
+public boolean getProtegido() {
+    
+    return EstaProtegido;
+    
+}
+
+
+
+
+
