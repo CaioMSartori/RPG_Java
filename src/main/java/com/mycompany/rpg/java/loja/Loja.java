@@ -1,4 +1,3 @@
-
 package com.mycompany.rpg.java.loja;
 
 import com.mycompany.rpg.java.entidades.personagens.Personagem;
@@ -6,17 +5,20 @@ import com.mycompany.rpg.java.itens.*;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
+import java.util.Objects;
 
 public class Loja extends JFrame {
 
-    private Personagem jogador =
-            new Personagem("Aventureiro", 250, 30);
-
-    private int moedas = 500;
+    // Personagem existente, recebido pelo construtor.
+    // As moedas e o inventario sao dele: a loja nao tem saldo proprio.
+    private final Personagem jogador;
 
     private DefaultListModel<Item> modeloLoja =
             new DefaultListModel<>();
 
+    // Cada linha corresponde ao item de mesmo indice em
+    // jogador.getInventario().getItens()
     private DefaultListModel<String> modeloInventario =
             new DefaultListModel<>();
 
@@ -27,7 +29,12 @@ public class Loja extends JFrame {
     private JLabel detalhesLabel;
     private JLabel mensagemLabel;
 
-    public Loja() {
+    public Loja(Personagem jogador) {
+
+        this.jogador = Objects.requireNonNull(
+                jogador,
+                "A loja precisa de um personagem."
+        );
 
         setTitle("Loja RPG");
         setSize(800, 550);
@@ -39,6 +46,14 @@ public class Loja extends JFrame {
         modeloLoja.addElement(new Pm());
         modeloLoja.addElement(new Pd());
 
+        // ARMAS (nome, preço, dano)
+        modeloLoja.addElement(new Arma("Espada de Ferro", 120, 15));
+        modeloLoja.addElement(new Arma("Machado de Guerra", 200, 25));
+
+        // ARMADURAS (nome, preço, defesa)
+        modeloLoja.addElement(new Armadura("Armadura de Couro", 100, 5));
+        modeloLoja.addElement(new Armadura("Armadura de Ferro", 220, 12));
+
         // TÍTULO
         JLabel titulo = new JLabel(
                 "LOJA DO AVENTUREIRO",
@@ -47,9 +62,9 @@ public class Loja extends JFrame {
 
         titulo.setFont(new Font("Arial", Font.BOLD, 25));
 
-        // MOEDAS
+        // MOEDAS (as do personagem)
         moedasLabel = new JLabel(
-                "Moedas: " + moedas
+                "Moedas: " + jogador.getMoedas()
         );
 
         moedasLabel.setFont(
@@ -105,8 +120,21 @@ public class Loja extends JFrame {
         // INVENTÁRIO
         listaInventario = new JList<>(modeloInventario);
 
+        listaInventario.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION
+        );
+
         JScrollPane scrollInventario =
                 new JScrollPane(listaInventario);
+
+        // BOTÃO VENDER
+        JButton vender = new JButton("VENDER ITEM");
+
+        vender.setFont(
+                new Font("Arial", Font.BOLD, 16)
+        );
+
+        vender.addActionListener(e -> venderItem());
 
         // MENSAGEM
         mensagemLabel = new JLabel(
@@ -130,7 +158,7 @@ public class Loja extends JFrame {
         painelLoja.add(parteInferior, BorderLayout.SOUTH);
 
         // PAINEL DO INVENTÁRIO
-        JPanel painelInventario = new JPanel(new BorderLayout());
+        JPanel painelInventario = new JPanel(new BorderLayout(10, 10));
 
         painelInventario.setBorder(
                 BorderFactory.createTitledBorder("ITEM COMPRADO / INVENTÁRIO")
@@ -140,6 +168,8 @@ public class Loja extends JFrame {
                 scrollInventario,
                 BorderLayout.CENTER
         );
+
+        painelInventario.add(vender, BorderLayout.SOUTH);
 
         // SELEÇÃO DO ITEM
         listaLoja.addListSelectionListener(e -> {
@@ -200,15 +230,49 @@ public class Loja extends JFrame {
 
             detalhes += " | Dano: " +
                     ((Pd) item).getDano();
+
+        } else if (item instanceof Arma) {
+
+            detalhes += " | Dano: " +
+                    ((Arma) item).getDano();
+
+        } else if (item instanceof Armadura) {
+
+            detalhes += " | Defesa: " +
+                    ((Armadura) item).getDefesa();
         }
 
         detalhesLabel.setText(detalhes);
     }
 
-    // COMPRAR ITEM
+    // BOTÃO COMPRAR: compra o item selecionado na loja
     private void comprarItem() {
 
-        Item item = listaLoja.getSelectedValue();
+        comprar(listaLoja.getSelectedValue());
+    }
+
+    // BOTÃO VENDER: vende o item selecionado no inventário
+    private void venderItem() {
+
+        List<Item> itens = jogador.getInventario().getItens();
+
+        int indice = listaInventario.getSelectedIndex();
+
+        // Com o inventário vazio, a única linha da lista é o
+        // aviso "Inventário vazio", que não corresponde a um item
+        Item item = null;
+
+        if (indice >= 0 && indice < itens.size()) {
+            item = itens.get(indice);
+        }
+
+        vender(item);
+    }
+
+    // COMPRAR ITEM
+    // Devolve true se a compra foi feita. A mensagem da tela já
+    // explica o motivo quando devolve false.
+    boolean comprar(Item item) {
 
         if (item == null) {
 
@@ -216,16 +280,25 @@ public class Loja extends JFrame {
                     "Selecione um item primeiro!"
             );
 
-            return;
+            return false;
         }
 
-        if (moedas < item.getPreco()) {
+        if (!modeloLoja.contains(item)) {
+
+            mensagemLabel.setText(
+                    "Esse item não está à venda!"
+            );
+
+            return false;
+        }
+
+        if (jogador.getMoedas() < item.getPreco()) {
 
             mensagemLabel.setText(
                     "Você não possui moedas suficientes!"
             );
 
-            return;
+            return false;
         }
 
         if (jogador.getInventario().estaCheio()) {
@@ -234,32 +307,104 @@ public class Loja extends JFrame {
                     "Seu inventário está cheio!"
             );
 
-            return;
+            return false;
         }
 
-        boolean comprado =
-                jogador.getInventario().adicionar(item);
-
-        if (comprado) {
-
-            moedas -= item.getPreco();
-
-            modeloLoja.removeElement(item);
-
-            moedasLabel.setText(
-                    "Moedas: " + moedas
-            );
+        if (!jogador.gastarMoedas(item.getPreco())) {
 
             mensagemLabel.setText(
-                    "ITEM COMPRADO: " + item.getNome()
+                    "Você não possui moedas suficientes!"
             );
 
-            atualizarInventario();
-
-            detalhesLabel.setText(
-                    "Compra realizada com sucesso!"
-            );
+            return false;
         }
+
+        if (!jogador.getInventario().adicionar(item)) {
+
+            // Não coube no inventário: devolve as moedas
+            jogador.adicionarMoedas(item.getPreco());
+
+            mensagemLabel.setText(
+                    "Não foi possível guardar o item!"
+            );
+
+            return false;
+        }
+
+        modeloLoja.removeElement(item);
+
+        atualizarMoedas();
+
+        mensagemLabel.setText(
+                "ITEM COMPRADO: " + item.getNome()
+        );
+
+        atualizarInventario();
+
+        detalhesLabel.setText(
+                "Compra realizada com sucesso!"
+        );
+
+        return true;
+    }
+
+    // VENDER ITEM
+    // Devolve true se a venda foi feita. O item vendido volta
+    // para a lista de itens à venda.
+    boolean vender(Item item) {
+
+        if (item == null) {
+
+            mensagemLabel.setText(
+                    "Selecione um item do inventário primeiro!"
+            );
+
+            return false;
+        }
+
+        if (!jogador.getInventario().remover(item)) {
+
+            mensagemLabel.setText(
+                    "Esse item não está no seu inventário!"
+            );
+
+            return false;
+        }
+
+        int valor = precoDeVenda(item);
+
+        jogador.adicionarMoedas(valor);
+
+        modeloLoja.addElement(item);
+
+        atualizarMoedas();
+
+        mensagemLabel.setText(
+                "ITEM VENDIDO: " + item.getNome() +
+                " (+" + valor + " moedas)"
+        );
+
+        atualizarInventario();
+
+        detalhesLabel.setText(
+                "Venda realizada com sucesso!"
+        );
+
+        return true;
+    }
+
+    // A loja paga metade do preço do item
+    private int precoDeVenda(Item item) {
+
+        return item.getPreco() / 2;
+    }
+
+    // ATUALIZAR MOEDAS
+    private void atualizarMoedas() {
+
+        moedasLabel.setText(
+                "Moedas: " + jogador.getMoedas()
+        );
     }
 
     // ATUALIZAR INVENTÁRIO
@@ -271,7 +416,8 @@ public class Loja extends JFrame {
                 jogador.getInventario().getItens()) {
 
             modeloInventario.addElement(
-                    item.getNome()
+                    item.getNome() + " - venda: " +
+                    precoDeVenda(item) + " moedas"
             );
         }
 
