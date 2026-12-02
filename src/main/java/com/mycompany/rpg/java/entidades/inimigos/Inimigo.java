@@ -3,14 +3,13 @@ package com.mycompany.rpg.java.entidades.inimigos;
 
 import com.mycompany.rpg.java.entidades.personagens.Personagem;
 
-    private boolean EstaProtegido;
-
 public class Inimigo {
 
-    String nome;
-    int vida;
-    int dano;
-    boolean EstaProtegido = false;
+    private String nome;
+    private int vida;
+    private int dano;
+
+    private boolean estaProtegido = false;
 
     // Construtor
     public Inimigo(String nome, int vida, int dano) {
@@ -33,13 +32,30 @@ public class Inimigo {
         return dano;
     }
 
+    public boolean getProtegido() {
+        return estaProtegido;
+    }
+
+    // Ativa a proteção do inimigo
+    public void setProtegidoverdadeiro() {
+
+        if (vida > 0) {
+
+            estaProtegido = true;
+
+            System.out.println(
+                    nome + " está protegido!");
+        }
+    }
+
     // Ataca um personagem
     public void Bater(Personagem alvo) {
 
         if (vida > 0 && alvo.getVida() > 0) {
 
             System.out.println(
-                    nome + " atacou " + alvo.getNome() + "!");
+                    nome + " atacou "
+                    + alvo.getNome() + "!");
 
             alvo.TomarPorrada(dano);
         }
@@ -48,50 +64,33 @@ public class Inimigo {
     // Recebe dano
     public void TomarPorrada(int dano) {
 
-        if(EstaProtegido == false){ 
-        
-        vida = vida - dano;
+        if (vida <= 0 || dano <= 0) {
+            return;
+        }
 
-        if (vida <= 0) {
+        // A proteção bloqueia apenas um ataque
+        if (estaProtegido) {
 
-            vida = 0;
+            System.out.println(
+                    nome + " bloqueou o ataque!");
 
-            System.out.println(nome + " morreu!");
+            estaProtegido = false;
+
+            return;
+        }
+
+        vida = Math.max(0, vida - dano);
+
+        if (vida == 0) {
+
+            System.out.println(
+                    nome + " morreu!");
 
         } else {
 
             System.out.println(
-                    nome + " possui " + vida + " de vida.");
-        }
-    }else{
-            System.out.println("Personagem esta protegido");
-            
+                    nome + " possui "
+                    + vida + " de vida.");
         }
     }
-        
-
-        void setProtegidoverdadeiro() {
-            throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
-        }
-    }
-
-public void setProtegidoverdadeiro() {
-    
-    this.EstaProtegido = true;
-    
-    
-  
 }
-
-
-
-public boolean getProtegido() {
-    
-    return EstaProtegido;
-    
-}
-
-
-
-
-

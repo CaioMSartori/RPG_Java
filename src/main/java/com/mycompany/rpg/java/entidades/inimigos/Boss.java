@@ -2,6 +2,7 @@
 package com.mycompany.rpg.java.entidades.inimigos;
 
 import com.mycompany.rpg.java.entidades.personagens.Personagem;
+
 import java.util.Random;
 
 public class Boss extends Inimigo {
@@ -57,10 +58,16 @@ public class Boss extends Inimigo {
         }
     }
 
-    // Sorteia um dos sete chefes elementais
+    // Sorteia um dos sete chefes
     public static Boss sortearBoss() {
 
-        return switch (new Random().nextInt(7)) {
+        return criarBoss(new Random().nextInt(7));
+    }
+
+    // Cria um chefe específico
+    public static Boss criarBoss(int indice) {
+
+        return switch (indice) {
 
             case 0 -> new Boss(
                     "Dragão de Fogo",
@@ -116,7 +123,7 @@ public class Boss extends Inimigo {
                     "cria uma tempestade de lâminas!"
             );
 
-            default -> new Boss(
+            case 6 -> new Boss(
                     "Sombra Eterna",
                     180,
                     22,
@@ -124,6 +131,9 @@ public class Boss extends Inimigo {
                     "Escuro",
                     "drena a alma do jogador!"
             );
+
+            default -> throw new IllegalArgumentException(
+                    "Índice de Boss inválido: " + indice);
         };
     }
 }

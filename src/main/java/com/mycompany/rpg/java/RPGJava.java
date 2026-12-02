@@ -2,6 +2,7 @@
 package com.mycompany.rpg.java;
 
 import com.mycompany.rpg.java.combate.Batalha;
+import com.mycompany.rpg.java.missoes.Missao;
 
 import com.mycompany.rpg.java.entidades.personagens.Personagem;
 import com.mycompany.rpg.java.entidades.personagens.Guerreiro;
@@ -24,8 +25,15 @@ import com.mycompany.rpg.java.itens.Ac;
 import com.mycompany.rpg.java.itens.Pc;
 import com.mycompany.rpg.java.itens.Pd;
 
+import com.mycompany.rpg.java.loja.Loja;
+
 import java.util.List;
 import java.util.Scanner;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.concurrent.CountDownLatch;
+import javax.swing.SwingUtilities;
+import javax.swing.JFrame;
 
 public class RPGJava {
 
@@ -33,6 +41,9 @@ public class RPGJava {
     private final Batalha batalha;
 
     private Personagem jogador;
+
+    // Missões pertencentes à aventura atual
+    private List<Missao> missoes;
 
     // Construtor
     public RPGJava(Scanner scanner) {
@@ -70,7 +81,7 @@ public class RPGJava {
 
                 case 1 -> novoJogo();
 
-                case 2 -> executando = false;
+                case 2, -1 -> executando = false;
             }
         }
 
@@ -95,7 +106,14 @@ public class RPGJava {
 
         jogador = criarPersonagem();
 
+        if (jogador == null) {
+            return;
+        }
+
         fornecerItensIniciais();
+
+        // Inicializa as missões uma única vez
+        criarMissoes();
 
         System.out.println("\nSua aventura começou!");
 
@@ -115,7 +133,12 @@ public class RPGJava {
 
         do {
 
-            System.out.print("\nDigite o nome do personagem: ");
+            System.out.print(
+                    "\nDigite o nome do personagem: ");
+
+            if (!scanner.hasNextLine()) {
+                return null;
+            }
 
             nome = scanner.nextLine().trim();
 
@@ -146,8 +169,7 @@ public class RPGJava {
 
             case 4 -> new Arqueiro(nome);
 
-            default -> throw new IllegalStateException(
-                    "Classe inválida.");
+            default -> null;
         };
     }
 
@@ -159,7 +181,6 @@ public class RPGJava {
 
         Item armaInicial;
 
-        // Cada personagem recebe uma arma correspondente
         if (jogador instanceof Guerreiro) {
 
             armaInicial = new Lança();
@@ -179,29 +200,81 @@ public class RPGJava {
 
         Item armaduraInicial = new Ac();
 
-        // Adiciona os equipamentos ao inventário
         jogador.getInventario().adicionar(armaInicial);
         jogador.getInventario().adicionar(armaduraInicial);
 
-        // Equipa os itens
         jogador.usar(armaInicial);
         jogador.usar(armaduraInicial);
 
-        // Adiciona poções iniciais
         jogador.getInventario().adicionar(new Pc());
         jogador.getInventario().adicionar(new Pc());
         jogador.getInventario().adicionar(new Pd());
 
-        // Fornece moedas iniciais
         jogador.adicionarMoedas(100);
 
         System.out.println("\n=== ITENS INICIAIS ===");
 
-        System.out.println("Arma: " + armaInicial.getNome());
-        System.out.println("Armadura: " + armaduraInicial.getNome());
+        System.out.println(
+                "Arma: " + armaInicial.getNome());
+
+        System.out.println(
+                "Armadura: " + armaduraInicial.getNome());
+
         System.out.println("2 poções de cura");
         System.out.println("1 poção de dano");
         System.out.println("100 moedas");
+    }
+
+    // ==================================================
+    // CRIAÇÃO DAS MISSÕES
+    // ==================================================
+
+    private void criarMissoes() {
+
+        // Missão introdutória
+        Missao m1 = new Missao(
+                "Cemitério Abandonado",
+                "Elimine as criaturas que habitam o cemitério.",
+                batalha
+        );
+
+        m1.adicionarInimigo(new Zumbi("Zumbi"));
+        m1.adicionarInimigo(new Esqueleto("Esqueleto"));
+
+        // Primeira missão criada pelo aluno
+        Missao m2 = new Missao(
+                "Caverna do Fogo",
+                "O dragão e o titã despertam juntos.",
+                batalha
+        );
+
+        m2.adicionarInimigo(Boss.criarBoss(0));
+        m2.adicionarInimigo(Boss.criarBoss(2));
+
+        // Segunda missão criada pelo aluno
+        Missao m3 = new Missao(
+                "Vale Congelado",
+                "Guardiões de gelo, terra e vento "
+                + "protegem a passagem.",
+                batalha
+        );
+
+        m3.adicionarInimigo(Boss.criarBoss(1));
+        m3.adicionarInimigo(Boss.criarBoss(4));
+        m3.adicionarInimigo(Boss.criarBoss(5));
+
+        // Terceira missão criada pelo aluno
+        Missao m4 = new Missao(
+                "Floresta Sombria",
+                "A cobra e a sombra guardam o último caminho.",
+                batalha
+        );
+
+        m4.adicionarInimigo(Boss.criarBoss(3));
+        m4.adicionarInimigo(Boss.criarBoss(6));
+
+        // Armazena as missões durante toda a aventura
+        missoes = List.of(m1, m2, m3, m4);
     }
 
     // ==================================================
@@ -218,7 +291,8 @@ public class RPGJava {
             System.out.println("         MENU DA AVENTURA");
             System.out.println("==================================");
 
-            System.out.println("Jogador: " + jogador.getNome());
+            System.out.println(
+                    "Jogador: " + jogador.getNome());
 
             System.out.println(
                     "Vida: " + jogador.getVida()
@@ -227,7 +301,12 @@ public class RPGJava {
             System.out.println(
                     "Moedas: " + jogador.getMoedas());
 
-            System.out.println("\n1. Iniciar batalha");
+            System.out.println(
+                    "Missões concluídas: "
+                    + contarMissoesConcluidas()
+                    + "/" + missoes.size());
+
+            System.out.println("\n1. Iniciar batalha livre");
             System.out.println("2. Consultar personagem");
             System.out.println("3. Consultar inventário");
             System.out.println("4. Usar ou equipar item");
@@ -259,11 +338,15 @@ public class RPGJava {
                     System.out.println("1. Confirmar");
                     System.out.println("2. Cancelar");
 
-                    if (lerOpcao(1, 2) == 1) {
+                    int confirmacao = lerOpcao(1, 2);
+
+                    if (confirmacao == 1 || confirmacao == -1) {
 
                         aventurando = false;
                     }
                 }
+
+                case -1 -> aventurando = false;
             }
         }
 
@@ -274,7 +357,7 @@ public class RPGJava {
     }
 
     // ==================================================
-    // MENU DE BATALHAS
+    // MENU DE BATALHAS LIVRES
     // ==================================================
 
     private void menuBatalha() {
@@ -357,7 +440,8 @@ public class RPGJava {
                 "Nome: " + jogador.getNome());
 
         System.out.println(
-                "Classe: " + jogador.getClass().getSimpleName());
+                "Classe: "
+                + jogador.getClass().getSimpleName());
 
         System.out.println(
                 "Vida: " + jogador.getVida()
@@ -374,6 +458,11 @@ public class RPGJava {
 
         System.out.println(
                 "Moedas: " + jogador.getMoedas());
+
+        System.out.println(
+                "Missões concluídas: "
+                + contarMissoesConcluidas()
+                + "/" + missoes.size());
 
         System.out.println("\n=== EQUIPAMENTOS ===");
 
@@ -417,7 +506,8 @@ public class RPGJava {
 
         if (itens.isEmpty()) {
 
-            System.out.println("\nSeu inventário está vazio.");
+            System.out.println(
+                    "\nSeu inventário está vazio.");
 
             return;
         }
@@ -427,21 +517,20 @@ public class RPGJava {
         for (int i = 0; i < itens.size(); i++) {
 
             System.out.println(
-                    (i + 1) + ". " + itens.get(i).getNome());
+                    (i + 1) + ". "
+                    + itens.get(i).getNome());
         }
 
         System.out.println("0. Voltar");
 
         int opcao = lerOpcao(0, itens.size());
 
-        if (opcao == 0) {
-
+        if (opcao <= 0) {
             return;
         }
 
         Item itemSelecionado = itens.get(opcao - 1);
 
-        // Poções de dano precisam de um inimigo como alvo
         if (itemSelecionado instanceof Pd) {
 
             System.out.println(
@@ -450,11 +539,12 @@ public class RPGJava {
             return;
         }
 
-        // Evita desperdício de poções de cura
         if (itemSelecionado instanceof Pc
-                && jogador.getVida() == jogador.getVidaMaxima()) {
+                && jogador.getVida()
+                == jogador.getVidaMaxima()) {
 
-            System.out.println("Sua vida já está cheia.");
+            System.out.println(
+                    "Sua vida já está cheia.");
 
             return;
         }
@@ -468,41 +558,184 @@ public class RPGJava {
 
     private void visitarLoja() {
 
-        // TODO: Integrar o sistema de loja
-        // desenvolvido pelo responsável por Loja.java.
-        //
-        // A loja deverá receber o objeto jogador
-        // já existente, sem criar outro personagem.
+        CountDownLatch fechamento =
+                new CountDownLatch(1);
 
-        System.out.println("\n=== LOJA ===");
+        try {
 
-        System.out.println(
-                "A loja ainda está em desenvolvimento.");
+            SwingUtilities.invokeAndWait(() -> {
 
-        System.out.println(
-                "Saldo disponível: " + jogador.getMoedas());
+                Loja loja = new Loja(jogador);
+
+                // Impede que o fechamento da loja
+                // encerre todo o RPG
+                loja.setDefaultCloseOperation(
+                        JFrame.DISPOSE_ON_CLOSE);
+
+                loja.addWindowListener(new WindowAdapter() {
+
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+
+                        fechamento.countDown();
+                    }
+                });
+
+                loja.setVisible(true);
+            });
+
+            // Aguarda o fechamento da loja
+            fechamento.await();
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+            System.out.println(
+                    "A abertura da loja foi interrompida.");
+
+        } catch (Exception e) {
+
+            System.out.println(
+                    "Não foi possível abrir a loja.");
+
+            e.printStackTrace();
+        }
     }
 
     // ==================================================
-    // MISSÕES
+    // MENU DE MISSÕES
     // ==================================================
 
     private void consultarMissoes() {
 
-        // TODO: Integrar o sistema de missões
-        // desenvolvido pelo responsável por Missao.java.
-        //
-        // As missões deverão utilizar o jogador
-        // e o controlador de batalha já existentes.
+        while (jogador.getVida() > 0) {
 
-        System.out.println("\n=== MISSÕES ===");
+            System.out.println("\n===== MENU DE MISSÕES =====");
 
-        System.out.println(
-                "O sistema de missões está em desenvolvimento.");
+            for (int i = 0; i < missoes.size(); i++) {
+
+                Missao missao = missoes.get(i);
+
+                System.out.println(
+                        (i + 1) + ". "
+                        + missao.getNome()
+                        + " [" + missao.getEstado() + "]");
+            }
+
+            System.out.println("0. Voltar");
+
+            int opcao = lerOpcao(0, missoes.size());
+
+            if (opcao <= 0) {
+                return;
+            }
+
+            Missao missao = missoes.get(opcao - 1);
+
+            // Mostra informações antes de iniciar
+            missao.exibirInformacoes();
+
+            if (missao.getEstado()
+                    == Missao.Estado.CONCLUIDA) {
+
+                System.out.println(
+                        "Você já concluiu esta missão.");
+
+                continue;
+            }
+
+            if (missao.getEstado()
+                    == Missao.Estado.FRACASSADA) {
+
+                System.out.println(
+                        "Esta missão já foi encerrada.");
+
+                continue;
+            }
+
+            System.out.println("\n1. Iniciar missão");
+            System.out.println("2. Voltar");
+
+            int confirmacao = lerOpcao(1, 2);
+
+            if (confirmacao == -1) {
+                return;
+            }
+
+            if (confirmacao == 1) {
+
+                boolean venceu = missao.iniciar(jogador);
+
+                System.out.println(
+                        "Estado da missão: "
+                        + missao.getEstado());
+
+                if (jogador.getVida() <= 0) {
+                    return;
+                }
+
+                if (venceu && todasMissoesConcluidas()) {
+
+                    exibirCampanhaConcluida();
+
+                    return;
+                }
+            }
+        }
+    }
+
+    // Conta as missões concluídas
+    private long contarMissoesConcluidas() {
+
+        return missoes.stream()
+                .filter(missao ->
+                        missao.getEstado()
+                        == Missao.Estado.CONCLUIDA)
+                .count();
+    }
+
+    // Verifica se todas as missões foram concluídas
+    private boolean todasMissoesConcluidas() {
+
+        return !missoes.isEmpty()
+                && contarMissoesConcluidas()
+                == missoes.size();
     }
 
     // ==================================================
-    // ENCERRAMENTO DA AVENTURA
+    // CONCLUSÃO DA CAMPANHA
+    // ==================================================
+
+    private void exibirCampanhaConcluida() {
+
+        System.out.println("\n==================================");
+        System.out.println("        CAMPANHA CONCLUÍDA!");
+        System.out.println("==================================");
+
+        System.out.println(
+                "Parabéns, " + jogador.getNome() + "!");
+
+        System.out.println(
+                "Você concluiu todas as missões!");
+
+        System.out.println(
+                "Vida restante: " + jogador.getVida());
+
+        System.out.println(
+                "Moedas acumuladas: " + jogador.getMoedas());
+
+        System.out.println(
+                "Missões concluídas: "
+                + contarMissoesConcluidas()
+                + "/" + missoes.size());
+
+        System.out.println(
+                "\nVocê ainda pode participar de batalhas livres.");
+    }
+
+    // ==================================================
+    // GAME OVER
     // ==================================================
 
     private void exibirGameOver() {
@@ -518,6 +751,11 @@ public class RPGJava {
                 "Moedas acumuladas: " + jogador.getMoedas());
 
         System.out.println(
+                "Missões concluídas: "
+                + contarMissoesConcluidas()
+                + "/" + missoes.size());
+
+        System.out.println(
                 "Você retornará ao menu inicial.");
     }
 
@@ -530,6 +768,10 @@ public class RPGJava {
         while (true) {
 
             System.out.print("\nEscolha uma opção: ");
+
+            if (!scanner.hasNextLine()) {
+                return -1;
+            }
 
             String entrada = scanner.nextLine().trim();
 

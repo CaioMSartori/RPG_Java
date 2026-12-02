@@ -15,7 +15,6 @@ public class Turno {
     private final Scanner scanner;
 
     public Turno(Scanner scanner) {
-
         this.scanner = scanner;
     }
 
@@ -32,7 +31,6 @@ public class Turno {
             int opcao = lerOpcao(3);
 
             if (opcao == -1) {
-
                 return false;
             }
 
@@ -43,7 +41,6 @@ public class Turno {
                     Inimigo alvo = escolherAlvo(inimigos);
 
                     if (alvo == null) {
-
                         return false;
                     }
 
@@ -89,12 +86,10 @@ public class Turno {
                         Inimigo alvo = escolherAlvo(inimigos);
 
                         if (alvo == null) {
-
                             return false;
                         }
 
                         if (jogador.usar(pocao, alvo)) {
-
                             return true;
                         }
                     }
@@ -103,7 +98,7 @@ public class Turno {
         }
     }
 
-    // Executa o turno de um inimigo
+    // Executa o turno do inimigo
     public void executarTurnoInimigo(
             Inimigo inimigo, Personagem jogador) {
 
@@ -114,10 +109,10 @@ public class Turno {
     private Item buscarPocao(
             Personagem jogador, Class<? extends Item> tipo) {
 
-        for (Item item : jogador.getInventario().getItens()) {
+        for (Item item :
+                jogador.getInventario().getItens()) {
 
             if (tipo.isInstance(item)) {
-
                 return item;
             }
         }
@@ -133,12 +128,10 @@ public class Turno {
                 .toList();
 
         if (vivos.isEmpty()) {
-
             return null;
         }
 
         if (vivos.size() == 1) {
-
             return vivos.get(0);
         }
 
@@ -154,7 +147,9 @@ public class Turno {
 
         int opcao = lerOpcao(vivos.size());
 
-        return opcao == -1 ? null : vivos.get(opcao - 1);
+        return opcao == -1
+                ? null
+                : vivos.get(opcao - 1);
     }
 
     // Validação da entrada
@@ -165,7 +160,6 @@ public class Turno {
             System.out.print("Escolha: ");
 
             if (!scanner.hasNextLine()) {
-
                 return -1;
             }
 
